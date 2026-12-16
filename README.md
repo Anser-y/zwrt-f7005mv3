@@ -1,8 +1,8 @@
-# zwrt-sg350h
+# zwrt-f7005mv3
 
-GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **STAR F7005MV3**（STAR F7005MV3 / SG351 / SG350 v1.1）固件。
+GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZTE ZXHN F7005MV3**（`zte,f7005mv3` / `zte,zxhn-f7005mv3`，中国移动定制版）固件。
 
-**纯上游编译**：直接克隆上游 `next`（v3.0 测试分支），不打补丁、不注入 `files/`、不改任何源码，只用 `.config` 三行目标选择。
+**纯上游编译**：直接克隆上游 `next`（v4.0 分支），不打补丁、不注入 `files/`、不改任何源码，只用 `.config` 三行目标选择。
 
 ## 机型信息
 
@@ -11,15 +11,15 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 | Target | `zte / zx279133` |
 | Profile | `DEVICE_zte_f7005mv3` |
 | SoC | ZX279133（双核 A53）/ 512 MiB |
-| 网口 | 10G XG-PON / 10G-EPON 光口 + 1× 2.5G + 3× 1G + USB |
+| 网口 | 10G XG-PON / 10G-EPON 光口 + 1× 2.5G + 3× 1G + 双 USB |
 | 架构 | `aarch64_cortex-a53` |
 
 ## 两个构建版本
 
 | 工作流 | 内容 | Release tag |
 |---|---|---|
-| `Build ZWRT F7005MV3` | 上游默认配置（plain） | `zwrt-F7005MV3-<日期>-<sha>` |
-| `Build ZWRT F7005MV3 full (12 plugins)` | 额外编入 8 组插件（full） | `zwrt-F7005MV3-<日期>-<sha>`（与 plain 共用） |
+| `Build ZWRT F7005MV3` | 上游默认配置（plain） | `zwrt-F7005MV3-<上游提交日期>-<sha>` |
+| `Build ZWRT F7005MV3 full (12 plugins)` | 额外编入 8 组插件（full） | `zwrt-F7005MV3-<上游提交日期>-<sha>`（与 plain 共用） |
 
 两套固件**合并发布到同一个 Release**：plain 为原名，full 版文件名带 `-full` 后缀，可按需选刷。
 
@@ -41,8 +41,9 @@ full 版为支持 eBPF 额外启用宿主 LLVM 工具链与内核 `CONFIG_DEBUG_
 
 - **Actions → 选对应工作流 → Run workflow**
 - 编译成功后**自动发布到 Releases**（tag 见上表），同名 tag 重复构建会覆盖资产
-- `tag` 输入可选：留空自动生成，填了则用你的 tag
+- `tag` 输入可选：留空自动生成（日期取上游 commit 的 UTC 日期，plain / full 无论如何排队都得到同一个 tag），填了则用你的 tag
 - 修改 `.md` 或工作流文件本身不会触发构建
+- plain 与 full 的**发布阶段共享并发锁串行执行**：先完成的一方先建 Release，后完成的一方在锁内下载 Release 现有资产、合并生成 notes 再写回，避免互相覆盖；只保留最新 **3 份** Release（按 Release 实际创建时间清理，自定义 tag 的 Release 也计入）
 
 ## 产物
 
@@ -58,7 +59,7 @@ Release 只保留固件文件；Release notes 含版本说明（ZWRT 版本 / Im
 ## 刷机红线
 
 TTL 刷机教程与分区说明见上游 [`docs/README.md`](https://github.com/fxfall/ZWRT/blob/next/docs/README.md)。
-本仓库只负责编译，**不保证**任何机型的刷机安全性；带 Wi-Fi 的 PON 机型在上游仍标注「未实机验证」。
+本仓库只负责编译，**不保证**刷机安全性；F7005MV3 在上游文档中标注已实测，但首次刷机需按文档修改并保存 U-Boot 环境变量，刷机前务必通读上游文档。
 
 ## 注意
 
@@ -70,3 +71,4 @@ TTL 刷机教程与分区说明见上游 [`docs/README.md`](https://github.com/f
 
 若某次构建成功但发布步骤失败/被跳过，用 `Backfill release from artifact` 工作流：
 填入该次 run 的 **run id**（不是 run number）和 tag，runner 会把那次 artifact 直接发成 Release。
+上游 `sha` / 版本号优先取自产物里的 meta JSON；若目标 Release 已存在，会先拉取其现有资产再重写 notes，不会丢掉另一变体的记录（发布锁与常规构建共用，避免并发写）。
