@@ -259,7 +259,7 @@ jobs:
         working-directory: ZWRT
         run: |
           # 审计版约定：2 个审计包必须进镜像，缺一即失败
-          man=$(find bin/targets -name '*.manifest' | head -1)
+          man=$(find bin/targets -type f -name '*.manifest' ! -path '*/packages/*' | head -1)
           echo "manifest: $man"
           if [ -z "$man" ]; then
             echo "::error::未找到镜像 manifest，无法校验插件是否进镜像"
