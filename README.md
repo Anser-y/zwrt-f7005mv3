@@ -14,14 +14,17 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 | 网口 | 10G XG-PON / 10G-EPON 光口 + 1× 2.5G + 3× 1G + 双 USB |
 | 架构 | `aarch64_cortex-a53` |
 
-## 两个构建版本
+## 三个构建版本
 
 | 工作流 | 内容 | Release tag |
 |---|---|---|
 | `Build ZWRT F7005MV3` | 上游默认配置（plain） | `zwrt-F7005MV3-<上游提交日期>-<sha>` |
+| `Build ZWRT F7005MV3 audit (2 plugins)` | plain 基础 + 仅追加审计插件（audit） | `zwrt-F7005MV3-<上游提交日期>-<sha>`（与其它变体共用） |
 | `Build ZWRT F7005MV3 full (12 plugins)` | 额外编入 8 组插件（full） | `zwrt-F7005MV3-<上游提交日期>-<sha>`（与 plain 共用） |
 
-两套固件**合并发布到同一个 Release**：plain 为原名，full 版文件名带 `-full` 后缀，可按需选刷。
+三套固件**合并发布到同一个 Release**：plain 为原名，audit 版文件名带 `-audit` 后缀，full 版文件名带 `-full` 后缀，可按需选刷。
+
+**audit 版** = plain 配置（含 `initramfs.itb`）+ 仅 `luci-app-zte-audit` + `zte-audit` 这 1 组 2 个包（配置里除这两个包外与 plain 完全一致，编译后校验 manifest 中包含这两个包，缺一即失败）。
 
 **full 版额外编入的 8 组插件**（12 个包，都是上游树内置包，无 feed、无源码改动）：
 
@@ -41,18 +44,18 @@ full 版为支持 eBPF 额外启用宿主 LLVM 工具链与内核 `CONFIG_DEBUG_
 
 - **Actions → 选对应工作流 → Run workflow**
 - 编译成功后**自动发布到 Releases**（tag 见上表），同名 tag 重复构建会覆盖资产
-- `tag` 输入可选：留空自动生成（日期取上游 commit 的 UTC 日期，plain / full 无论如何排队都得到同一个 tag），填了则用你的 tag
+- `tag` 输入可选：留空自动生成（日期取上游 commit 的 UTC 日期，plain / audit / full 无论如何排队都得到同一个 tag），填了则用你的 tag
 - 修改 `.md` 或工作流文件本身不会触发构建
-- plain 与 full 的**发布阶段共享并发锁串行执行**：先完成的一方先建 Release，后完成的一方在锁内下载 Release 现有资产、合并生成 notes 再写回，避免互相覆盖；只保留最新 **3 份** Release（按 Release 实际创建时间清理，自定义 tag 的 Release 也计入）
+- plain / audit / full 的**发布阶段共享并发锁串行执行**：先完成的一方先建 Release，后完成的一方在锁内下载 Release 现有资产、合并生成 notes 再写回，避免互相覆盖；只保留最新 **3 份** Release（按 Release 实际创建时间清理，自定义 tag 的 Release 也计入）
 
 ## 产物
 
 同时出现在 **Releases** 和 Actions artifact（保留 30 天）里：
 
-- `*squashfs-sysupgrade.bin` — 网页升级（保留配置刷写）；full 版同名加 `-full` 后缀
-- `*initramfs.itb` — 内存引导（TTL / TFTP 救砖用，**仅 plain 版提供**）
+- `*squashfs-sysupgrade.bin` — 网页升级（保留配置刷写）；audit 版同名加 `-audit` 后缀，full 版同名加 `-full` 后缀
+- `*initramfs.itb` — 内存引导（TTL / TFTP 救砖用，**plain 与 audit 版提供**，full 版不含）
 
-Release 只保留固件文件；Release notes 含版本说明（ZWRT 版本 / ImmortalWrt 基线 / 内核）、插件信息（plain 无额外插件，full 含 8 组共 12 个包）与固件 sha256 校验值（`sha256sums` / manifest / profiles.json 不再作为附件发布）。
+Release 只保留固件文件；Release notes 含版本说明（ZWRT 版本 / ImmortalWrt 基线 / 内核）、插件信息（plain 无额外插件、audit 含 2 个审计包、full 含 8 组共 12 个包，按实际发布的变体动态生成）与固件 sha256 校验值（`sha256sums` / manifest / profiles.json 不再作为附件发布）。
 
 产物名带上游短 SHA，例如 `zwrt-F7005MV3-1a2b3c4`。
 
