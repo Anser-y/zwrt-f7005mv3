@@ -210,7 +210,7 @@ def main() -> int:
     lines.append("")
     lines.append(assets)
     lines.append("")
-    lines.append("`*sysupgrade.bin` 用于网页升级，`*initramfs.itb` 用于 TTL/TFTP 内存引导救砖（plain / audit 版提供，full 版不含）。")
+    lines.append("`*sysupgrade.bin` 用于网页升级，`*initramfs.itb` 用于 TTL/TFTP 内存引导救砖（仅 plain 版提供，audit / full 版不含）。")
     lines.append("")
     lines.append("### 固件校验（sha256）")
     lines.append("")

@@ -24,7 +24,7 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 
 三套固件**合并发布到同一个 Release**：plain 为原名，audit 版文件名带 `-audit` 后缀，full 版文件名带 `-full` 后缀，可按需选刷。
 
-**audit 版** = plain 配置（含 `initramfs.itb`）+ 仅 `luci-app-zte-audit` + `zte-audit` 这 1 组 2 个包（配置里除这两个包外与 plain 完全一致，编译后校验 manifest 中包含这两个包，缺一即失败）。
+**audit 版** = plain 配置 + 仅 `luci-app-zte-audit` + `zte-audit` 这 1 组 2 个包（配置里除这两个包外与 plain 完全一致；不生成 `initramfs.itb`，编译后校验 manifest 中包含这两个包，缺一即失败）。
 
 **full 版额外编入的 8 组插件**（12 个包，都是上游树内置包，无 feed、无源码改动）：
 
@@ -53,7 +53,7 @@ full 版为支持 eBPF 额外启用宿主 LLVM 工具链与内核 `CONFIG_DEBUG_
 同时出现在 **Releases** 和 Actions artifact（保留 30 天）里：
 
 - `*squashfs-sysupgrade.bin` — 网页升级（保留配置刷写）；audit 版同名加 `-audit` 后缀，full 版同名加 `-full` 后缀
-- `*initramfs.itb` — 内存引导（TTL / TFTP 救砖用，**plain 与 audit 版提供**，full 版不含）
+- `*initramfs.itb` — 内存引导（TTL / TFTP 救砖用，**仅 plain 版提供**，audit / full 版不含）
 
 Release 只保留固件文件；Release notes 含版本说明（ZWRT 版本 / ImmortalWrt 基线 / 内核）、插件信息（plain 无额外插件、audit 含 2 个审计包、full 含 8 组共 12 个包，按实际发布的变体动态生成）与固件 sha256 校验值（`sha256sums` / manifest / profiles.json 不再作为附件发布）。
 
